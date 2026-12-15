@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<style>
+  :root{
+    --ink:#f6ead2; --dim:#c9b48c; --panel:#241a2e; --panel2:#2e2140;
+    --gold:#ffc857; --ember:#ff7a59; --teal:#3fd0c9; --line:#4a3566;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:Georgia,'Times New Roman',serif; color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 15% -10%, #4a2a5e 0%, transparent 60%),
+      radial-gradient(900px 600px at 90% 110%, #173f4a 0%, transparent 55%),
+      linear-gradient(160deg,#191024,#100a1c 70%);
+    overflow:hidden; user-select:none; -webkit-user-select:none;
+  }
+  #app{height:100vh; display:flex; flex-direction:column; padding:10px 14px 8px; gap:8px;}
+  /* ---------- header HUD ---------- */
+  header{display:flex; align-items:center; gap:14px; min-height:52px;}
+  #brand{display:flex; align-items:center; gap:10px; min-width:0;}
+  #brand .lanterns{font-size:30px; line-height:1; filter:drop-shadow(0 0 8px #ffb347);}
+  #brand h1{font-size:25px; letter-spacing:.5px; white-space:nowrap;
+    background:linear-gradient(90deg,#ffe9b0,#ffc857 55%,#ff7a59);
+    -webkit-background-clip:text; background-clip:text; color:transparent;}
+  #brand small{display:block; font-size:11px; letter-spacing:2.5px; color:var(--dim); text-transform:uppercase;}
+  .hud{display:flex; gap:10px; margin-left:auto; align-items:stretch;}
+  .stat{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line);
+    border-radius:12px; padding:5px 16px 6px; text-align:center; min-width:104px;
+    box-shadow:0 4px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07);}
+  .stat .k{font-size:10px; letter-spacing:2px; color:var(--dim); text-transform:uppercase;}
+  .stat .v{font-size:26px; font-weight:bold; line-height:1.05; font-variant-numeric:tabular-nums;}
+  #statLeft .v{color:var(--gold);}
+  #statTime .v{color:var(--teal);}
+  #statTime.danger .v{color:#ff5d5d; animation:pulse .5s infinite alternate;}
+  #statCombo .v{color:var(--ember);}
+  @keyframes pulse{from{opacity:1}to{opacity:.45}}
+  /* ---------- main row ---------- */
+  #main{flex:1; display:flex; gap:12px; min-height:0;}
+  #stage{flex:1; position:relative; min-width:0;}
+  canvas#game{position:absolute; inset:0; width:100%; height:100%; display:block; cursor:crosshair;
+    border-radius:16px; box-shadow:0 14px 44px rgba(0,0,0,.6);}
+  /* ---------- side rail ---------- */
+  aside{width:176px; display:flex; flex-direction:column; gap:10px;}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line);
+    border-radius:14px; padding:11px 13px; box-shadow:0 6px 18px rgba(0,0,0,.45);}
+  .card h2{font-size:11px; letter-spacing:2px; color:var(--dim); text-transform:uppercase; margin-bottom:7px;}
+  #levelName{font-size:19px; line-height:1.15; color:#ffe9b0;}
+  #levelSub{font-size:12.5px; color:var(--dim); font-style:italic; margin-top:3px; line-height:1.35;}
+  #levelStars{font-size:19px; color:var(--gold); letter-spacing:3px; margin-top:5px;}
+  .diffrow{display:flex; flex-direction:column; gap:6px;}
+  button{font-family:inherit; cursor:pointer; border:1px solid var(--line); color:var(--ink);
+    background:linear-gradient(180deg,#382a52,#2a1f42); border-radius:10px;
+    padding:8px 10px; font-size:14.5px; text-align:left; transition:all .12s;}
+  button:hover{border-color:var(--gold); transform:translateY(-1px);}
+  button:active{transform:translateY(0);}
+  button.on{background:linear-gradient(180deg,#8a5a1e,#6e4513); border-color:var(--gold); color:#fff3d6;
+    box-shadow:0 0 12px rgba(255,200,87,.35);}
+  button small{display:block; font-size:11px; color:var(--dim);}
+  button.on small{color:#ffe1a0;}
+  button:disabled{opacity:.42; cursor:default; transform:none;}
+  #btnHint{background:linear-gradient(180deg,#14555a,#0e3f44); border-color:#2b7f86; text-align:center; font-size:16px;}
+  #btnHint:hover{border-color:var(--teal);}
+  .toolrow{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .toolrow button{text-align:center; font-size:13px; padding:7px 2px;}
+  /* ---------- footer ---------- */
+  footer{display:flex; align-items:center; gap:16px; min-height:40px;}
+  #pips{display:flex; gap:7px; align-items:center;}
+  .pip{width:21px; height:21px; border-radius:50%; border:2px solid var(--line);
+    background:#1c1429; display:grid; place-items:center; font-size:12px; color:transparent;}
+  .pip.found{background:radial-gradient(circle at 35% 30%,#ffe9b0,var(--gold) 60%,#c98a1e);
+    border-color:#ffe9b0; color:#5e3c05; font-weight:bold; box-shadow:0 0 10px rgba(255,200,87,.65);}
+  #message{font-size:17px; font-style:italic; color:#ffe9b0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #keys{margin-left:auto; font-size:12px; color:var(--dim); white-space:nowrap;}
+  #keys b{color:var(--ink); background:#32244d; border:1px solid var(--line); border-bottom-width:2px;
+    border-radius:5px; padding:0 6px; font-family:inherit;}
+  #status{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="brand">
+      <div class="lanterns">🏮🏮</div>
+      <div><h1>Twin Lanterns</h1><small>Spot the Difference</small></div>
+    </div>
+    <div class="hud">
+      <div class="stat" id="statLeft"><div class="k">Differences left</div><div class="v" id="hudLeft">–</div></div>
+      <div class="stat" id="statTime"><div class="k">Time</div><div class="v" id="hudTime">–</div></div>
+      <div class="stat" id="statScore"><div class="k">Score</div><div class="v" id="hudScore">0</div></div>
+      <div class="stat" id="statCombo"><div class="k">Combo</div><div class="v" id="hudCombo">—</div></div>
+    </div>
+  </header>
+  <div id="main">
+    <div id="stage">
+      <canvas id="game" width="1096" height="600"
+        aria-label="Twin Lanterns spot the difference: click a difference in either picture"></canvas>
+    </div>
+    <aside>
+      <div class="card">
+        <h2 id="levelKicker">Scene</h2>
+        <div id="levelName">Choose a scene</div>
+        <div id="levelSub">Two pictures, lit by twin lanterns. One of them is lying.</div>
+        <div id="levelStars"></div>
+      </div>
+      <div class="card">
+        <h2>Difficulty</h2>
+        <div class="diffrow">
+          <button id="diff-relaxed">🌙 Relaxed<small>5 differences · 3:00 · 5 hints</small></button>
+          <button id="diff-classic">🏮 Classic<small>7 differences · 2:00 · 3 hints</small></button>
+          <button id="diff-expert">🔥 Expert<small>8 differences · 1:30 · 2 hints</small></button>
+        </div>
+      </div>
+      <button id="btnHint">💡 Hint <span id="hintCount"></span></button>
+      <div class="toolrow">
+        <button id="btnZoom">🔍 Zoom</button>
+        <button id="btnPause">⏸ Pause</button>
+        <button id="btnRestart">↻ Restart</button>
+        <button id="btnSound">🔊 Sound</button>
+      </div>
+      <button id="btnMenu" style="text-align:center">🗺 Scene map</button>
+    </aside>
+  </div>
+  <footer>
+    <div id="pips"></div>
+    <div id="message">Pick a scene to begin the hunt.</div>
+    <div id="keys"><b>Click</b> a difference · <b>H</b> hint · <b>Z</b> zoom · <b>P</b> pause · <b>R</b> restart · <b>M</b> map</div>
+  </footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
